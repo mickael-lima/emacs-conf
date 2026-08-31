@@ -18,55 +18,14 @@
                (allow-no-window . t)))
 
 ;; Fonts 
-(set-face-attribute 'default nil
-		    :font "JetBrains Mono"
-		    :weight 'normal
-		    :height 140)
-
-;; Set the fixed pitch face
-(set-face-attribute 'fixed-pitch nil
-                    :font "JetBrains Mono"
-                    :weight 'normal
-                    :height 140)
-
-;; Set the variable pitch face
-(set-face-attribute 'variable-pitch nil
-                    :font "Iosevka Aile"
-                    :height 120
-                    :weight 'normal)
+(set-face-attribute 'default nil :family "Iosevka" :height 150)
 
 ;; Number line mode
 (add-hook 'prog-mode-hook 'display-line-numbers-mode)
 (add-hook 'text-mode-hook 'display-line-numbers-mode)
 (add-hook 'conf-mode-hook 'display-line-numbers-mode)
+
 (setq display-line-numbers-type 'relative)
-
-;; whick-key is now embeded in emacs
-(which-key-mode 1)
-
-;; Remember and restore the last cursor location of opened files
-(save-place-mode 1)
-
-;; Revert buffers when the underlying file has changed
-(global-auto-revert-mode 1)
-
-;; Enforce agenda view on startup
-(setq org-agenda-window-setup 'current-window)
-
-(setq initial-buffer-choice
-      (lambda ()
-        (org-agenda-list)
-        (get-buffer "*Org Agenda*")))
-
-;; Why this is not the default?
-(setq delete-selection-mode t)
-(global-visual-line-mode)
-
-;; Ctrl + Backspace does not mess with my clipboard
-(global-set-key (kbd "<C-backspace>") (lambda () 
-					(interactive) 
-					(delete-region (point) 
-						       (progn (forward-word -1) (point)))))
 
 ;; Ask who is the master file in LaTeX-mode
 (setq-default TeX-master nil)
@@ -140,16 +99,17 @@
 	 (LaTeX-mode . visual-line-mode)
 	 (LaTeX-mode . outline-minor-mode)
 	 (LaTeX-mode . TeX-source-correlate-mode)
+	 (LaTeX-mode . flyspell-mode)
 	 (LaTeX-mode . (lambda ()
 			 (setq-local TeX-command-default "latexmk"))))
   :config
   (setq TeX-auto-save t
-      TeX-parse-self t
-      TeX-save-query nil
-      TeX-PDF-mode t
-      TeX-source-correlate-mode t
-      TeX-source-correlate-method 'synctex
-      TeX-source-correlate-start-server t))
+	TeX-parse-self t
+	TeX-save-query nil
+	TeX-PDF-mode t
+	TeX-source-correlate-mode t
+	TeX-source-correlate-method 'synctex
+	TeX-source-correlate-start-server t))
 
 (use-package company-auctex
   :after (company tex)
@@ -169,7 +129,7 @@
       TeX-source-correlate-start-server t)
 
 (add-hook 'TeX-after-compilation-finished-functions
-  #'TeX-revert-document-buffer)
+	  #'TeX-revert-document-buffer)
 
 (use-package reftex
   :defer t
@@ -221,7 +181,7 @@
   ;; Do not allow the cursor in the minibuffer prompt
   (minibuffer-prompt-properties
    '(read-only t cursor-intangible t face minibuffer-prompt)))
-  
+
 (use-package magit
   :ensure t)
 
@@ -247,11 +207,7 @@
   :ensure nil
   :commands (dired dired-jump)
   :bind (("C-x C-j" . dired-jump))
-  :custom ((dired-listing-switches "-agho --group-directories-first"))
-  :config
-  (evil-collection-define-key 'normal 'dired-mode-map
-    "h" 'dired-single-up-directory
-    "l" 'dired-single-buffer))
+  :custom ((dired-listing-switches "-agho --group-directories-first")))
 
 (use-package all-the-icons-dired
   :hook (dired-mode . all-the-icons-dired-mode))

@@ -11,6 +11,3 @@
 
 (setq inhibit-startup-screen t)
 (setq native-comp-speed 2)
-
-;; Prevent the white flashbang on startup
-(add-to-list 'default-frame-alist '(background-color . "#1a1b26"))
