@@ -1,13 +1,23 @@
-;; Temporarily increase GC threshold during startup
-(setq gc-cons-threshold most-positive-fixnum)
+;;; early-init.el --- Early initialization settings -*- lexical-binding: t; -*-
 
-;; Restore to normal value after startup (e.g. 50MB)
-(add-hook 'emacs-startup-hook
-          (lambda () (setq gc-cons-threshold (* 50 1024 1024))))
+;; Increase garbage collection threshold during startup
+(setq gc-cons-threshold (* 50 1000 1000))
 
-(menu-bar-mode -1)
-(scroll-bar-mode -1)
-(tool-bar-mode -1)
+;; Increase LSP communication buffer size
+(setq read-process-output-max (* 1024 1024))
 
+;; Suppress native compilation warnings
+(setq native-comp-async-report-warnings-errors nil)
+(setq site-run-file nil)
+
+;; Disable visual UI elements before frame creation
+(push '(menu-bar-lines . 0) default-frame-alist)
+(push '(tool-bar-lines . 0) default-frame-alist)
+(push '(vertical-scroll-bars) default-frame-alist)
+(setq frame-inhibit-implied-resize t)
+
+;; Disable startup screen
 (setq inhibit-startup-screen t)
-(setq native-comp-speed 2)
+
+(provide 'early-init)
+;;; early-init.el ends here
