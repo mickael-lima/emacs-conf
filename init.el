@@ -23,6 +23,13 @@
   :config
   (gcmh-mode 1))
 
+;; -- UTF-8 --
+(set-language-environment "UTF-8")
+(prefer-coding-system 'utf-8)
+(set-default-coding-systems 'utf-8)
+(set-terminal-coding-system 'utf-8)
+(set-keyboard-coding-system 'utf-8)
+(setq default-process-coding-system '(utf-8-unix . utf-8-unix))
 ;; ------------------------------------------------------------------
 ;; 2. Emacs Core & UI Defaults
 ;; ------------------------------------------------------------------
@@ -57,9 +64,11 @@
   (doom-themes-enable-bold t)
   (doom-themes-enable-italic t)
   (setq doom-solarized-dark-brighter-comments t)
+  (custom-set-faces
+   '(region ((t (:background "#275d7e" :foreground "#ffffff" :weight bold))))))
   :config
   (load-theme 'doom-solarized-dark-high-contrast t)
-  (doom-themes-visual-bell-config))
+  (doom-themes-visual-bell-config)
 
 ;; Required for doom-modeline and newer UI packages
 (use-package nerd-icons
@@ -247,6 +256,13 @@
   ;; Ensures functions are loaded before checking/installing
   (require 'pdf-tools)
   (pdf-tools-install :no-query))
+
+(use-package markdown-mode
+  :ensure t
+  :mode ("README\\.md\\'" . gfm-mode)
+  :init (setq markdown-command "multimarkdown")
+  :bind (:map markdown-mode-map
+         ("C-c C-e" . markdown-do)))
 
 ;; ------------------------------------------------------------------
 ;; 9. Dired & Git
