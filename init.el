@@ -30,6 +30,7 @@
 (set-terminal-coding-system 'utf-8)
 (set-keyboard-coding-system 'utf-8)
 (setq default-process-coding-system '(utf-8-unix . utf-8-unix))
+
 ;; ------------------------------------------------------------------
 ;; 2. Emacs Core & UI Defaults
 ;; ------------------------------------------------------------------
@@ -112,6 +113,7 @@
   :demand t
   :config
   (evil-collection-init))
+
 ;; ------------------------------------------------------------------
 ;; 5. Minibuffer (Ivy, Counsel, Swiper)
 ;; ------------------------------------------------------------------
@@ -160,7 +162,9 @@
   (eglot-autoshutdown t)
   (eglot-sync-connect 0)
   :config
-  (fset #'jsonrpc--log-event #'ignore))
+  (fset #'jsonrpc--log-event #'ignore)
+  (add-to-list 'eglot-server-programs
+	       '((tex-mode latex-mode LaTeX-mode) . ("texlab"))))
 
 (use-package elec-pair
   :ensure nil
@@ -189,6 +193,10 @@
 (use-package guess-language
   :ensure t
   :hook (text-mode . guess-language-mode)
+  :config
+  (setq guess-language-langcodes
+	'((en . ("en_US" "English" "🇬🇧" "English"))
+	  (pt . ("pt_BR" "Portuguese" "🇧🇷" "Portuguese (Brazil)"))))
   :custom
   (guess-language-languages '(pt en))
   (guess-language-min-paragraph-length 35))
@@ -245,6 +253,9 @@
               (when (eq major-mode 'LaTeX-mode)
                 (ignore-errors (reftex-parse-all))))))
 
+(use-package xenops
+  :ensure t)
+
 (use-package pdf-tools
   :ensure t
   :defer 1
@@ -295,6 +306,16 @@
   (diff-hl-flydiff-mode 1) 
   (unless (display-graphic-p)
     (diff-hl-margin-mode 1)))
+
+(use-package gptel
+  :ensure t
+  :config
+  (setq gptel-model 'gemini-3.6-flash
+        gptel-backend (gptel-make-gemini "Gemini"
+                        :key (lambda () (getenv "GEMINI_API_KEY"))
+                        :stream t)))
+(use-package vterm
+  :ensure t)
 
 (provide 'init)
 ;;; init.el ends here
