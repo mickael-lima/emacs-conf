@@ -37,6 +37,9 @@
 (use-package emacs
   :ensure nil
   :custom
+  (lazy-lock-mode 1)
+  (set-syntax-table fundamental-mode-syntax-table)
+  (debug-off)
   (use-short-answers t)
   (tab-always-indent 'complete)
   (enable-recursive-minibuffers t)
@@ -47,7 +50,7 @@
   (context-menu-mode 1)
   
   ;; Font and Frame settings (set here to avoid startup lag)
-  (add-to-list 'default-frame-alist '(font . "CaskaydiaCove Nerd Font-14"))
+  (set-face-attribute 'default nil :font "Iosevka Nerd Font-14")
   
   ;; Line numbers
   (setq display-line-numbers-type 'relative)
@@ -58,18 +61,17 @@
 ;; ------------------------------------------------------------------
 ;; 3. Themes & Modeline
 ;; ------------------------------------------------------------------
+(use-package solaire-mode
+  :ensure t
+  :config
+  (solaire-global-mode +1))
+
 (use-package doom-themes
   :ensure t
   :demand t
-  :custom
-  (doom-themes-enable-bold t)
-  (doom-themes-enable-italic t)
-  (setq doom-solarized-dark-brighter-comments t)
-  (custom-set-faces
-   '(region ((t (:background "#275d7e" :foreground "#ffffff" :weight bold))))))
   :config
-  (load-theme 'doom-solarized-dark-high-contrast t)
-  (doom-themes-visual-bell-config)
+  (load-theme 'doom-tomorrow-night t)
+  (doom-themes-visual-bell-config))
 
 ;; Required for doom-modeline and newer UI packages
 (use-package nerd-icons
@@ -174,18 +176,18 @@
 ;; 7. Spell Checking
 ;; ------------------------------------------------------------------
 (use-package ispell
-  :ensure nil
-  :defer t
+  :ensure t
   :custom
-  (ispell-program-name (executable-find "hunspell"))
-  (ispell-dictionary "pt_BR,en_US")
+  (ispell-program-name (executable-find "aspell"))
+  (ispell-dictionary "pt_BR")
+  (ispell-extra-args '("--sug-mode=ultra" "--run-together"))
+  
   :config
   (add-to-list 'ispell-dictionary-alist
                '("pt_BR" "[[:alpha:]]" "[^[:alpha:]]" "[']" nil nil nil utf-8))
-  (ispell-set-spellchecker-params)
-  (ispell-hunspell-add-multi-dic "pt_BR,en_US"))
+  (ispell-set-spellchecker-params))
 
-(use-package flyspell-correct
+  (use-package flyspell-correct
   :ensure t
   :after flyspell
   :bind (:map flyspell-mode-map ("C-;" . flyspell-correct-wrapper)))
