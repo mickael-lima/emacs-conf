@@ -37,9 +37,6 @@
 (use-package emacs
   :ensure nil
   :custom
-  (lazy-lock-mode 1)
-  (set-syntax-table fundamental-mode-syntax-table)
-  (debug-off)
   (use-short-answers t)
   (tab-always-indent 'complete)
   (enable-recursive-minibuffers t)
@@ -58,20 +55,23 @@
   (add-hook 'text-mode-hook 'display-line-numbers-mode)
   (add-hook 'conf-mode-hook 'display-line-numbers-mode))
 
+;; Built-in which-key (Emacs 30+)
+(which-key-mode 1)
+
+;; Built-in completion-preview (Emacs 30+) for inline suggestions
+(use-package completion-preview
+  :ensure nil
+  :hook (prog-mode . completion-preview-mode)
+  :bind (:map completion-preview-active-mode-map
+              ("M-n" . completion-preview-next-candidate)
+              ("M-p" . completion-preview-prev-candidate)
+              ("TAB" . completion-preview-complete)))
+
 ;; ------------------------------------------------------------------
 ;; 3. Themes & Modeline
 ;; ------------------------------------------------------------------
-(use-package solaire-mode
-  :ensure t
-  :config
-  (solaire-global-mode +1))
-
-(use-package doom-themes
-  :ensure t
-  :demand t
-  :config
-  (load-theme 'doom-tomorrow-night t)
-  (doom-themes-visual-bell-config))
+;; (load-theme 'modus-vivendi-deuteranopia t)
+(load-theme 'modus-operandi-deuteranopia t)
 
 ;; Required for doom-modeline and newer UI packages
 (use-package nerd-icons
@@ -117,45 +117,79 @@
   (evil-collection-init))
 
 ;; ------------------------------------------------------------------
-;; 5. Minibuffer (Ivy, Counsel, Swiper)
+;; 5. Minibuffer (Vertico, Consult, Orderless, Marginalia, Embark)
 ;; ------------------------------------------------------------------
-(use-package ivy
+(use-package vertico
   :ensure t
   :demand t
   :custom
-  (ivy-use-virtual-buffers t)
-  (ivy-count-format "(%d/%d) ")
-  (ivy-height 10)
-  (ivy-initial-inputs-alist nil)
-  (ivy-ignore-buffers '("\\`\\*" "\\` "))
-  :config
-  (ivy-mode 1))
+  (vertico-cycle t)
+  :init
+  (vertico-mode 1))
 
-(use-package counsel
+(use-package orderless
   :ensure t
-  :after ivy
+  :demand t
   :custom
-  (counsel-find-file-ignore-regexp
-   "\\(?:\\`[#.]#\\|#\\'\\|~\\'||\\.(?:elc|pyc)\\'\\)")
-  :config
-  (counsel-mode 1))
+  (completion-styles '(orderless basic))
+  (completion-category-defaults nil)
+  (completion-category-overrides '((file (styles partial-completion)))))
 
-(use-package swiper
+(use-package marginalia
   :ensure t
-  :bind (("C-s" . swiper)))
+  :demand t
+  :config
+  (marginalia-mode 1))
+
+(use-package consult
+  :ensure t
+  :demand t
+  :bind (("C-s" . consult-line)            ;; Substitui swiper
+         ("C-x b" . consult-buffer)        ;; Substitui ivy-switch-buffer
+         ("C-c g" . consult-ripgrep)       ;; Substitui counsel-git-grep
+         ("M-g g" . consult-goto-line)     ;; Navegação de linhas
+         ("M-g o" . consult-outline)       ;; Navegação por outline
+         ("M-g i" . consult-imenu)))        ;; Navegação por imenu
+
+(use-package embark
+  :ensure t
+  :demand t
+  :bind (("C-." . embark-act)              ;; Menu de ações contextuais
+         ("C-;" . embark-dwim)             ;; Ação direta no alvo
+         ("C-h B" . embark-bindings))      ;; Lista de atalhos com ações
+  :init
+  (setq prefix-help-command #'embark-prefix-help-command))
+
+(use-package embark-consult
+  :ensure t
+  :after (embark consult)
+  :hook (embark-collect-mode . consult-preview-at-point-mode))
 
 ;; ------------------------------------------------------------------
-;; 6. LSP (Eglot) & Autocompletion
+;; 6. LSP (Eglot) & Autocompletion (Corfu + Cape)
 ;; ------------------------------------------------------------------
-(use-package company
+(use-package corfu
   :ensure t
-  :hook (prog-mode . company-mode)
+  :demand t
   :custom
-  (company-idle-delay 0.1)
-  (company-minimum-prefix-length 1)
-  (company-selection-wrap-around t)
-  :config
-  (global-company-mode 1))
+  (corfu-cycle t)
+  (corfu-auto t)
+  (corfu-quit-no-match t)
+  (corfu-preview-current nil)
+  :init
+  (global-corfu-mode 1)
+  (corfu-history-mode 1)
+  (corfu-popupinfo-mode 1))
+
+(use-package cape
+  :ensure t
+  :demand t
+  :bind ("M-/" . cape-prefix-map)
+  :init
+  ;; Adiciona fontes de completação extras (dabbrev, file, etc.)
+  (add-hook 'completion-at-point-functions #'cape-dabbrev)
+  (add-hook 'completion-at-point-functions #'cape-file)
+  (add-hook 'completion-at-point-functions #'cape-elisp-block))
 
 (use-package eglot
   :ensure nil
@@ -164,7 +198,12 @@
   (eglot-autoshutdown t)
   (eglot-sync-connect 0)
   :config
+  ;; Silencia logs excessivos do jsonrpc
   (fset #'jsonrpc--log-event #'ignore)
+  ;; Garante que o Eglot use Orderless para filtrar candidatos
+  (setq completion-category-overrides
+        '((eglot (styles orderless))
+          (eglot-capf (styles orderless))))
   (add-to-list 'eglot-server-programs
 	       '((tex-mode latex-mode LaTeX-mode) . ("texlab"))))
 
@@ -187,7 +226,7 @@
                '("pt_BR" "[[:alpha:]]" "[^[:alpha:]]" "[']" nil nil nil utf-8))
   (ispell-set-spellchecker-params))
 
-  (use-package flyspell-correct
+(use-package flyspell-correct
   :ensure t
   :after flyspell
   :bind (:map flyspell-mode-map ("C-;" . flyspell-correct-wrapper)))
@@ -266,7 +305,6 @@
   (pdf-view-display-size 'fit-width)
   :bind (:map pdf-view-mode-map ("C-s" . isearch-forward))
   :config
-  ;; Ensures functions are loaded before checking/installing
   (require 'pdf-tools)
   (pdf-tools-install :no-query))
 
@@ -288,7 +326,6 @@
   (dired-listing-switches "-agho --group-directories-first")
   (dired-kill-when-opening-new-dired-buffers t))
 
-;; Matches the newer icon system used by doom-modeline
 (use-package nerd-icons-dired
   :ensure t
   :hook (dired-mode . nerd-icons-dired-mode))
@@ -316,6 +353,7 @@
         gptel-backend (gptel-make-gemini "Gemini"
                         :key (lambda () (getenv "GEMINI_API_KEY"))
                         :stream t)))
+
 (use-package vterm
   :ensure t)
 
