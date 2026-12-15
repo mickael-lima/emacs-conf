@@ -21,7 +21,7 @@
 ;; Disable startup screen
 (setq inhibit-startup-screen t)
 
-;; Speed up startup by disabling file-name-handler-alist temporarily
+;; Speed up startup by temporarily disabling file-name-handler-alist
 (defvar my/file-name-handler-alist file-name-handler-alist)
 (setq file-name-handler-alist nil)
 (add-hook 'emacs-startup-hook

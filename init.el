@@ -1,6 +1,11 @@
 ;;; init.el --- Main Emacs configuration -*- lexical-binding: t; byte-compile-warnings: (not free-vars unresolved) -*-
 
 ;; ------------------------------------------------------------------
+;; 0. System Warnings (Lexical Binding)
+;; ------------------------------------------------------------------
+(add-to-list 'warning-suppress-types '(files missing-lexbind-cookie))
+
+;; ------------------------------------------------------------------
 ;; 1. Package Manager & Performance
 ;; ------------------------------------------------------------------
 (require 'package)
@@ -11,12 +16,17 @@
 (setq use-package-always-ensure t
       use-package-always-defer t)
 
+;; Ensure compatibility functions between Emacs 30 and 31
+(use-package compat
+  :ensure t
+  :demand t)
+
 ;; Custom file
 (setq custom-file (locate-user-emacs-file "custom.el"))
 (when (file-exists-p custom-file)
   (load custom-file 'noerror 'nomessage))
 
-;; GC Optimization: GCMH hides GC pauses when you are typing
+;; GC Optimization: GCMH hides GC pauses while typing
 (use-package gcmh
   :ensure t
   :demand t
@@ -30,6 +40,10 @@
 (set-terminal-coding-system 'utf-8)
 (set-keyboard-coding-system 'utf-8)
 (setq default-process-coding-system '(utf-8-unix . utf-8-unix))
+
+;; Mark local buffers as safe 
+(add-hook 'prog-mode-hook (lambda () (setq-local trusted-content :all)))
+(add-hook 'LaTeX-mode-hook (lambda () (setq-local trusted-content :all)))
 
 ;; ------------------------------------------------------------------
 ;; 2. Emacs Core & UI Defaults
@@ -58,7 +72,7 @@
 ;; Built-in which-key (Emacs 30+)
 (which-key-mode 1)
 
-;; Built-in completion-preview (Emacs 30+) for inline suggestions
+;; Built-in completion-preview (Emacs 30+)
 (use-package completion-preview
   :ensure nil
   :hook (prog-mode . completion-preview-mode)
@@ -67,13 +81,15 @@
               ("M-p" . completion-preview-prev-candidate)
               ("TAB" . completion-preview-complete)))
 
+;; Native Tree-sitter (Emacs 31+)
+(when (boundp 'treesit-enabled-modes)
+  (setopt treesit-enabled-modes t))
+
 ;; ------------------------------------------------------------------
 ;; 3. Themes & Modeline
 ;; ------------------------------------------------------------------
-;; (load-theme 'modus-vivendi-deuteranopia t)
 (load-theme 'modus-operandi-deuteranopia t)
 
-;; Required for doom-modeline and newer UI packages
 (use-package nerd-icons
   :ensure t
   :defer t)
@@ -100,7 +116,7 @@
   (evil-want-keybinding nil)
   (evil-want-C-u-scroll t)
   (evil-want-C-i-jump nil)
-  (evil-undo-system 'undo-redo)
+  (evil-undo-system 'undo-fu)
   (evil-default-state 'normal)
   :config
   (evil-mode 1)
@@ -116,8 +132,37 @@
   :config
   (evil-collection-init))
 
+;; Undo/Redo moderno
+(use-package undo-fu
+  :ensure t
+  :demand t
+  :config
+  (global-unset-key (kbd "C-z"))
+  (global-set-key (kbd "C-z") 'undo-fu-only-undo)
+  (global-set-key (kbd "C-S-z") 'undo-fu-only-redo))
+
 ;; ------------------------------------------------------------------
-;; 5. Minibuffer (Vertico, Consult, Orderless, Marginalia, Embark)
+;; 5. Session Management
+;; ------------------------------------------------------------------
+(use-package savehist
+  :ensure nil
+  :init
+  (savehist-mode 1))
+
+(use-package recentf
+  :ensure nil
+  :init
+  (recentf-mode 1)
+  :custom
+  (recentf-max-saved-items 200))
+
+(use-package saveplace
+  :ensure nil
+  :init
+  (save-place-mode 1))
+
+;; ------------------------------------------------------------------
+;; 6. Minibuffer (Vertico, Consult, Orderless, Marginalia, Embark)
 ;; ------------------------------------------------------------------
 (use-package vertico
   :ensure t
@@ -144,29 +189,28 @@
 (use-package consult
   :ensure t
   :demand t
-  :bind (("C-s" . consult-line)            ;; Substitui swiper
-         ("C-x b" . consult-buffer)        ;; Substitui ivy-switch-buffer
-         ("C-c g" . consult-ripgrep)       ;; Substitui counsel-git-grep
-         ("M-g g" . consult-goto-line)     ;; Navegação de linhas
-         ("M-g o" . consult-outline)       ;; Navegação por outline
-         ("M-g i" . consult-imenu)))        ;; Navegação por imenu
+  :bind (("C-s" . consult-line)
+         ("C-x b" . consult-buffer)
+         ("C-c g" . consult-ripgrep)
+         ("M-g g" . consult-goto-line)
+         ("M-g o" . consult-outline)
+         ("M-g i" . consult-imenu)))
 
 (use-package embark
   :ensure t
   :demand t
-  :bind (("C-." . embark-act)              ;; Menu de ações contextuais
-         ("C-;" . embark-dwim)             ;; Ação direta no alvo
-         ("C-h B" . embark-bindings))      ;; Lista de atalhos com ações
+  :bind (("C-." . embark-act)
+         ("C-;" . embark-dwim)
+         ("C-h B" . embark-bindings))
   :init
   (setq prefix-help-command #'embark-prefix-help-command))
 
 (use-package embark-consult
   :ensure t
-  :after (embark consult)
-  :hook (embark-collect-mode . consult-preview-at-point-mode))
+  :after (embark consult))
 
 ;; ------------------------------------------------------------------
-;; 6. LSP (Eglot) & Autocompletion (Corfu + Cape)
+;; 7. LSP (Eglot) & Autocompletion (Corfu + Cape)
 ;; ------------------------------------------------------------------
 (use-package corfu
   :ensure t
@@ -176,6 +220,7 @@
   (corfu-auto t)
   (corfu-quit-no-match t)
   (corfu-preview-current nil)
+  (corfu-popupinfo-delay '(0.5 . 0.5))
   :init
   (global-corfu-mode 1)
   (corfu-history-mode 1)
@@ -186,7 +231,6 @@
   :demand t
   :bind ("M-/" . cape-prefix-map)
   :init
-  ;; Adiciona fontes de completação extras (dabbrev, file, etc.)
   (add-hook 'completion-at-point-functions #'cape-dabbrev)
   (add-hook 'completion-at-point-functions #'cape-file)
   (add-hook 'completion-at-point-functions #'cape-elisp-block))
@@ -198,21 +242,89 @@
   (eglot-autoshutdown t)
   (eglot-sync-connect 0)
   :config
-  ;; Silencia logs excessivos do jsonrpc
   (fset #'jsonrpc--log-event #'ignore)
-  ;; Garante que o Eglot use Orderless para filtrar candidatos
-  (setq completion-category-overrides
-        '((eglot (styles orderless))
-          (eglot-capf (styles orderless))))
+  (add-to-list 'completion-category-overrides '(eglot (styles orderless)))
+  (add-to-list 'completion-category-overrides '(eglot-capf (styles orderless)))
   (add-to-list 'eglot-server-programs
 	       '((tex-mode latex-mode LaTeX-mode) . ("texlab"))))
 
-(use-package elec-pair
-  :ensure nil
-  :hook (prog-mode . electric-pair-mode))
+;; Integração do Consult com LSP
+(use-package consult-lsp
+  :ensure t
+  :after (consult eglot)
+  :bind (:map lsp-mode-map
+              ("M-g e" . consult-lsp-diagnostics)))
+
+;; Documentação flutuante
+(use-package eldoc-box
+  :ensure t
+  :hook (eglot-managed-mode . eldoc-box-hover-at-point-mode))
 
 ;; ------------------------------------------------------------------
-;; 7. Spell Checking
+;; 8. Editing Enhancements
+;; ------------------------------------------------------------------
+;; Smartparens substitui elec-pair com vantagens
+(use-package smartparens
+  :ensure t
+  :demand t
+  :config
+  (require 'smartparens-config)
+  (smartparens-global-mode 1))
+
+(use-package rainbow-delimiters
+  :ensure t
+  :hook (prog-mode . rainbow-delimiters-mode))
+
+(use-package hl-todo
+  :ensure t
+  :hook (prog-mode . hl-todo-mode)
+  :config
+  (setq hl-todo-keyword-faces
+        '(("TODO" . "#dc752f")
+          ("FIXME" . "#cc9393")
+          ("DEBUG" . "#dca3a3"))))
+
+(use-package avy
+  :ensure t
+  :bind (("C-:" . avy-goto-char)
+         ("C-'" . avy-goto-char-2)
+         ("M-g w" . avy-goto-word-1)))
+
+(use-package expand-region
+  :ensure t
+  :bind ("C-=" . er/expand-region))
+
+(use-package multiple-cursors
+  :ensure t
+  :bind (("C-S-c C-S-c" . mc/edit-lines)
+         ("C->" . mc/mark-next-like-this)
+         ("C-<" . mc/mark-previous-like-this)))
+
+(use-package ace-window
+  :ensure t
+  :bind ("M-o" . ace-window))
+
+(use-package popper
+  :ensure t
+  :bind (("C-`" . popper-toggle)
+         ("M-`" . popper-cycle))
+  :init
+  (setq popper-reference-buffers
+        '("\\*Messages\\*"
+          "Output\\*$"
+          "\\*Async Shell Command\\*"
+          helpful-mode
+          compilation-mode))
+  (popper-mode 1))
+
+(use-package helpful
+  :ensure t
+  :bind (("C-h f" . helpful-callable)
+         ("C-h v" . helpful-variable)
+         ("C-h k" . helpful-key)))
+
+;; ------------------------------------------------------------------
+;; 9. Spell Checking
 ;; ------------------------------------------------------------------
 (use-package ispell
   :ensure t
@@ -220,7 +332,6 @@
   (ispell-program-name (executable-find "aspell"))
   (ispell-dictionary "pt_BR")
   (ispell-extra-args '("--sug-mode=ultra" "--run-together"))
-  
   :config
   (add-to-list 'ispell-dictionary-alist
                '("pt_BR" "[[:alpha:]]" "[^[:alpha:]]" "[']" nil nil nil utf-8))
@@ -231,9 +342,17 @@
   :after flyspell
   :bind (:map flyspell-mode-map ("C-;" . flyspell-correct-wrapper)))
 
+(use-package flymake
+  :ensure nil
+  :hook (prog-mode . flymake-mode)
+  :custom
+  (flymake-show-diagnostics-at-end-of-line t) 
+  :config
+  (setq flymake-fringe-indicator-position 'left-fringe))
+
 (use-package guess-language
   :ensure t
-  :hook (text-mode . guess-language-mode)
+  :hook ((text-mode LaTeX-mode) . guess-language-mode)
   :config
   (setq guess-language-langcodes
 	'((en . ("en_US" "English" "🇬🇧" "English"))
@@ -242,19 +361,13 @@
   (guess-language-languages '(pt en))
   (guess-language-min-paragraph-length 35))
 
-;; --- Flymake Visual Enhancements ---
-(use-package flymake
-  :ensure nil
-  :hook (prog-mode . flymake-mode)
-  :config
-  (setq flymake-fringe-indicator-position 'left-fringe))
-
 ;; ------------------------------------------------------------------
-;; 8. LaTeX (AUCTeX, RefTeX, PDF Tools)
+;; 10. LaTeX (AUCTeX, RefTeX, PDF Tools, Cdlatex, Preview)
 ;; ------------------------------------------------------------------
 (use-package tex
   :ensure auctex
   :defer t
+  :mode ("\\.tex\\'" . LaTeX-mode) ;; <--- ESSENCIAL: Mapeia .tex para LaTeX-mode
   :custom
   (TeX-auto-save t)
   (TeX-parse-self t)
@@ -271,9 +384,20 @@
          (LaTeX-mode . outline-minor-mode)
          (LaTeX-mode . TeX-source-correlate-mode)
          (LaTeX-mode . flyspell-mode)
-         (LaTeX-mode . (lambda () (setq-local TeX-command-default "latexmk"))))
+         (LaTeX-mode . LaTeX-preview-setup) 
+         (LaTeX-mode . (lambda () (setq-local TeX-command-default "LaTeXMk"))))
   :config
-  (add-hook 'TeX-after-compilation-finished-functions #'TeX-revert-document-buffer))
+  (add-hook 'TeX-after-compilation-finished-functions #'TeX-revert-document-buffer)
+  
+  (with-eval-after-load 'tex
+    (unless (assoc "LaTeXMk" TeX-command-list)
+      (add-to-list 'TeX-command-list
+                   '("LaTeXMk" "latexmk %(latexmk-out) %(file-line-error) %(output-dir) %t"
+                     TeX-run-TeX nil (latex-mode LaTeX-mode) :help "Run LaTeXMk")))))
+
+(use-package cdlatex
+  :ensure t
+  :hook (LaTeX-mode . cdlatex-mode))
 
 (use-package reftex
   :ensure nil
@@ -294,29 +418,8 @@
               (when (eq major-mode 'LaTeX-mode)
                 (ignore-errors (reftex-parse-all))))))
 
-(use-package xenops
-  :ensure t)
-
-(use-package pdf-tools
-  :ensure t
-  :defer 1
-  :mode ("\\.pdf\\'" . pdf-view-mode)
-  :custom
-  (pdf-view-display-size 'fit-width)
-  :bind (:map pdf-view-mode-map ("C-s" . isearch-forward))
-  :config
-  (require 'pdf-tools)
-  (pdf-tools-install :no-query))
-
-(use-package markdown-mode
-  :ensure t
-  :mode ("README\\.md\\'" . gfm-mode)
-  :init (setq markdown-command "multimarkdown")
-  :bind (:map markdown-mode-map
-         ("C-c C-e" . markdown-do)))
-
 ;; ------------------------------------------------------------------
-;; 9. Dired & Git
+;; 11. Dired & Git
 ;; ------------------------------------------------------------------
 (use-package dired
   :ensure nil
@@ -346,6 +449,9 @@
   (unless (display-graphic-p)
     (diff-hl-margin-mode 1)))
 
+;; ------------------------------------------------------------------
+;; 12. AI & Terminal
+;; ------------------------------------------------------------------
 (use-package gptel
   :ensure t
   :config
